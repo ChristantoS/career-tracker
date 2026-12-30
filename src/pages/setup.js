@@ -78,7 +78,7 @@ export function renderSetup(root, { user, onComplete, onLogout }) {
   });
 }
 
-async function uploadAvatar(userId, file) {
+export async function uploadAvatar(userId, file) {
   const extension = IMAGE_TYPES[file.type];
   if (!extension) throw new Error('Format foto harus PNG, JPG, atau WEBP.');
   if (file.size > MAX_SIZE) throw new Error('Ukuran foto maksimal 2 MB.');

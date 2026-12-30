@@ -25,7 +25,7 @@
 
 ## Critical Business Logic
 1. **Auth:** Failed login must stay on Login screen with an error alert (never redirect to Register). After login, check `is_profile_configured`: if `false`, route to `setup.js`; if `true`, route to main navbar (`Profile` | `Quest` | `Shop`).
-2. **Lazy Daily Reset:** On loading `quest.js`, compare today's date with `profiles.last_daily_reset`. If different, delete old `DAILY` quests, regenerate `DAILY` quests from active `roadmap_nodes` and `daily_templates` (`NOT_STARTED`), and update `last_daily_reset`.
+2. 2. **Lazy Daily Reset:** On loading `quest.js`, compare today's date with `profiles.last_daily_reset`. If different, delete ONLY unfinished `DAILY` quests (`status != 'COMPLETED'`), keep `COMPLETED` ones as Spider Chart history, regenerate new `DAILY` quests for today (`NOT_STARTED`) from active `roadmap_nodes` and `daily_templates`, and update `last_daily_reset`. Only render `DAILY` quests with today's `deadline` in the UI.
 3. **Quest Completion & Deletion:** Changing status to `COMPLETED` locks the quest from further edits/re-claims, adds `exp` and `core` to `profiles`, levels up via `while (exp >= level * 100)`, and unlocks the next `roadmap_nodes` stage if it was a roadmap `MAIN` quest. Deleting a quest removes only that individual row in `quests`.
 
 ## Strict AI Execution Rules
