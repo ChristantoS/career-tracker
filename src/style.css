@@ -9,3 +9,6 @@
     margin: 0;
   }
 }
+
+html[data-theme="light"] { filter: invert(1) hue-rotate(180deg); background: #090D16; }
+html[data-theme="light"] img { filter: invert(1) hue-rotate(180deg); }

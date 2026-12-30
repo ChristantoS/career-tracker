@@ -2,6 +2,7 @@ import './style.css';
 import { supabase } from './lib/supabase.js';
 import { renderAuth } from './pages/auth.js';
 import { renderSetup } from './pages/setup.js';
+import { applyTheme } from './lib/theme.js';
 
 const app = document.querySelector('#app');
 // glob: build tetap jalan walau file halaman belum dibuat.
@@ -48,10 +49,12 @@ async function ensureProfile(userId) {
 
 function showAuth() {
   currentUserId = null;
+  applyTheme(null, false);
   renderAuth(app, { onLogin: route });
 }
 
 function showShell(user, profile) {
+  applyTheme(user.id, profile.has_theme_toggle);
   app.innerHTML = `
     <header class="border-b border-[#00F0FF]/50 flex flex-wrap items-center justify-between gap-3 p-4">
       <strong id="nickname" class="text-[#00F0FF]"></strong>
