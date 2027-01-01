@@ -1,34 +1,48 @@
 import { supabase } from '../lib/supabase.js';
+import './auth.css';
 
 const INPUT = 'w-full bg-transparent border border-[#00F0FF]/40 px-3 py-2 text-slate-100 focus:outline-2 focus:outline-[#00F0FF]';
 
 export function renderAuth(root, { onLogin, mode = 'login', notice = '' }) {
   const isLogin = mode === 'login';
   root.innerHTML = `
-    <main class="min-h-screen grid place-items-center p-4">
-      <section class="w-full max-w-sm border-l-4 border-[#FF0055] bg-slate-900/60 p-6 space-y-4">
-        <h1 class="text-2xl font-bold text-[#00F0FF]">${isLogin ? 'Login' : 'Register'}</h1>
-        <p id="alert" role="alert" class="hidden border p-3 text-sm"></p>
-        <form id="auth-form" class="space-y-3">
-          <label class="block text-sm">Email
-            <input name="email" type="email" required autocomplete="email" class="${INPUT}">
-          </label>
-          <label class="block text-sm">Password
-            <input name="password" type="password" required minlength="6"
-              autocomplete="${isLogin ? 'current-password' : 'new-password'}" class="${INPUT}">
-          </label>
-          <button class="w-full bg-[#00F0FF] text-[#090D16] font-bold py-2 disabled:opacity-50">
-            ${isLogin ? 'Login' : 'Buat akun'}
+    <main class="auth-page min-h-screen flex items-center justify-center p-4 bg-cover bg-center">
+      <section class="auth-card w-full max-w-[400px] rounded-xl">
+        <h1 class="px-7 text-4xl text-white">${isLogin ? 'Login' : 'Register'}</h1>
+        <div class="px-6 sm:px-12 mt-6">
+          <p id="alert" role="alert" class="hidden"></p>
+          <form id="auth-form" class="mt-2">
+            <label for="email" class="block text-xl text-white">Email</label>
+            <input id="email" name="email" type="email" required autocomplete="email" class="auth-input">
+
+            <label for="password" class="block mt-3 text-xl text-white">Password</label>
+            <div class="relative">
+              <input id="password" name="password" type="password" required minlength="6"
+                autocomplete="${isLogin ? 'current-password' : 'new-password'}" class="auth-input pr-14">
+              <button id="eye" type="button" aria-label="Tampilkan password" aria-pressed="false"
+                class="absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer text-[#00F0FF]">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                  <path id="eye-slash" d="M4 20 20 4" style="display:none"/>
+                </svg>
+              </button>
+            </div>
+
+            <button type="submit" class="auth-submit mt-9 w-full rounded-full py-1 text-2xl font-bold">
+              ${isLogin ? 'Login' : 'Buat akun'}
+            </button>
+          </form>
+          <button id="switch" type="button" class="mt-1 ml-2 block text-left text-sm cursor-pointer text-[#FF0055] hover:underline">
+            ${isLogin ? 'Create Account' : 'Sudah punya akun? Login'}
           </button>
-        </form>
-        <button id="switch" type="button" class="text-sm underline text-[#00F0FF]">
-          ${isLogin ? 'Belum punya akun? Register' : 'Sudah punya akun? Login'}
-        </button>
+        </div>
       </section>
     </main>`;
 
   const form = root.querySelector('#auth-form');
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('button[type="submit"]');
+  const submitLabel = submit.textContent;
   const alertBox = root.querySelector('#alert');
 
   const showAlert = (message, type = 'error') => {
@@ -39,12 +53,24 @@ export function renderAuth(root, { onLogin, mode = 'login', notice = '' }) {
   };
   if (notice) showAlert(notice, 'success');
 
+  const eye = root.querySelector('#eye');
+  eye.addEventListener('click', () => {
+    const { password } = form.elements;
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    eye.querySelector('#eye-slash').style.display = show ? '' : 'none';
+  });
+
   root.querySelector('#switch').addEventListener('click', () =>
     renderAuth(root, { onLogin, mode: isLogin ? 'register' : 'login' }));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submit.disabled = true;
+    submit.textContent = 'Memproses...';
+    alertBox.classList.add('hidden');
     const credentials = {
       email: form.elements.email.value.trim(),
       password: form.elements.password.value,
@@ -65,6 +91,7 @@ export function renderAuth(root, { onLogin, mode = 'login', notice = '' }) {
       // Tetap di form yang sama, hanya tampilkan alert merah.
       showAlert(translateError(error));
       submit.disabled = false;
+      submit.textContent = submitLabel;
     }
   });
 }

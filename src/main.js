@@ -1,8 +1,10 @@
 import './style.css';
+import './styles/hud.css';
 import { supabase } from './lib/supabase.js';
 import { renderAuth } from './pages/auth.js';
 import { renderSetup } from './pages/setup.js';
-import { applyTheme } from './lib/theme.js';
+import { applyTheme, toggleTheme } from './lib/theme.js';
+import { startMusic, stopMusic } from './lib/audio.js';
 
 const app = document.querySelector('#app');
 // glob: build tetap jalan walau file halaman belum dibuat.
@@ -13,6 +15,7 @@ let currentUserId = null;
 async function route(session) {
   if (!session) return showAuth();
   currentUserId = session.user.id;
+  startMusic();
   app.innerHTML = '<p class="p-6 text-[#00F0FF]" role="status">Memuat profil...</p>';
 
   try {
@@ -49,6 +52,7 @@ async function ensureProfile(userId) {
 
 function showAuth() {
   currentUserId = null;
+  stopMusic();
   applyTheme(null, false);
   renderAuth(app, { onLogin: route });
 }
@@ -56,17 +60,32 @@ function showAuth() {
 function showShell(user, profile) {
   applyTheme(user.id, profile.has_theme_toggle);
   app.innerHTML = `
-    <header class="border-b border-[#00F0FF]/50 flex flex-wrap items-center justify-between gap-3 p-4">
-      <strong id="nickname" class="text-[#00F0FF]"></strong>
-      <nav class="flex gap-2">
-        ${Object.entries(TABS).map(([key, label]) => `
-          <button data-tab="${key}" class="px-3 py-1 border-b-2 border-transparent aria-[current=page]:border-[#00F0FF] aria-[current=page]:text-[#00F0FF]">${label}</button>`).join('')}
-        <button id="logout" class="px-3 py-1 text-[#FF0055] border border-[#FF0055]">Logout</button>
-      </nav>
-    </header>
-    <p id="alert" role="alert" class="hidden m-4 border border-red-500 text-red-400 p-3"></p>
-    <main id="view" class="p-4"></main>`;
-  app.querySelector('#nickname').textContent = profile.nickname;
+    <div class="hud">
+      <header class="hud-header glitch">
+        <button id="theme" type="button" class="hud-theme" aria-label="Ganti Light/Dark Mode">
+          <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
+            <path fill="#00F0FF" d="M17 3a13 13 0 1 0 12 18A11 11 0 0 1 17 3Zm10 0 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/>
+            <path fill="#fff" d="m33 22 4 4h6v6l4 4-4 4v6h-6l-4 2-4-2h-6v-6l-4-4 4-4v-6h6Z"/>
+            <circle cx="33" cy="35" r="7" fill="#090D16"/><circle cx="33" cy="35" r="4" fill="#fff"/>
+          </svg>
+        </button>
+        <div class="hud-nav-wrap"><div class="hud-frame"><nav class="hud-nav">
+          ${Object.entries(TABS).map(([key, label]) =>
+            `<button type="button" data-tab="${key}" class="hud-tab"><span>${label}</span></button>`).join('')}
+        </nav></div></div>
+        <button id="logout" type="button" class="hud-logout" aria-label="Logout" title="Logout">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3M9 12h12m-4-4 4 4-4 4"/>
+          </svg>
+        </button>
+      </header>
+      <p id="alert" role="alert" class="hidden m-4 border border-red-500 text-red-400 p-3"></p>
+      <main id="view"></main>
+    </div>`;
+  const themeButton = app.querySelector('#theme');
+  themeButton.disabled = !profile.has_theme_toggle;
+  themeButton.title = profile.has_theme_toggle ? 'Light/Dark Mode' : 'Buka Light Mode di Shop';
+  themeButton.addEventListener('click', () => toggleTheme(user.id));
   app.querySelector('#logout').addEventListener('click', logout);
 
   let latest = 0;
@@ -77,6 +96,7 @@ function showShell(user, profile) {
 
     // Container baru per tab, agar render lama tidak menimpa tab aktif.
     const container = document.createElement('div');
+    container.className = 'view-box glitch';
     app.querySelector('#view').replaceChildren(container);
     app.querySelector('#alert').classList.add('hidden');
 

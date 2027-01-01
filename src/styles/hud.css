@@ -1,0 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;800&display=swap');
+
+.hud { position: relative; isolation: isolate; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; color: #fff; padding: .75rem; background: #090D16; }
+.hud::before, .hud::after { content: ''; position: absolute; z-index: -1; }
+.hud::before { inset: -12px; background: url('../assets/login.png') center / cover; filter: blur(5px) drop-shadow(0 0 12px #000); }
+.hud::after { inset: 0; background: rgba(9,13,22,.75); }
+.hud, .hud button, .hud input, .hud select, .hud-dialog { font-family: 'Orbitron', sans-serif; }
+.hud button, .hud-btn { cursor: pointer; }
+.hud button:focus-visible, .hud-btn:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+
+.hud-header { display: grid; grid-template-columns: 3.5rem minmax(0, 35rem) 3.5rem; justify-content: center; align-items: center; gap: 1.5rem; }
+.hud-nav-wrap { grid-column: 2; position: relative; }
+.hud-nav-wrap::after {
+  content: ''; position: absolute; right: -4px; bottom: -3px; width: 18px; height: 14px;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, #00F0FF 4px 6px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.hud-frame { background: #00F0FF; padding: 0 4px 5px 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 16px)); }
+.hud-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; padding: .5rem .75rem; background: #090D16; clip-path: inherit; }
+.hud-tab { position: relative; color: #090D16; font-weight: 700; font-size: 1.35rem; }
+.hud-tab span { display: block; padding: .2rem 0; background: #00F0FF; clip-path: polygon(0 0, 100% 0, 100% 70%, calc(100% - 10px) 100%, 10px 100%, 0 70%); }
+.hud-tab[aria-current="page"] span { background: #FF0055; }
+.hud-tab[aria-current="page"]::after {
+  content: ''; position: absolute; left: 50%; bottom: -3px; translate: -50% 0;
+  border: 7px solid transparent; border-top: 0; border-bottom: 10px solid #FF0055;
+}
+.hud-logout { grid-column: 3; width: 3.5rem; height: 3.5rem; display: grid; place-items: center; background: #FF0055; color: #fff; border-radius: .75rem; }
+
+.hud-profile { display: grid; gap: 2rem; max-width: 48rem; margin: 3.5rem auto 0; }
+@media (min-width: 768px) { .hud-profile { grid-template-columns: 1.1fr 1fr; } }
+.hud-avatar { width: 8rem; height: 8rem; object-fit: cover; background: #090D16; border: 1.5px solid #00F0FF; flex: none; }
+.hud-btn { background: rgba(9,13,22,.65); border: 1px solid #00F0FF; color: #00F0FF; padding: .25rem .5rem; font-size: .85rem; }
+.hud-radar { border: 1px solid rgba(0,240,255,.45); background: rgba(9,13,22,.55); aspect-ratio: 1 / 1.07; padding: .75rem; position: relative; min-width: 0; }
+.hud-dialog { margin: auto; width: min(22rem, 90vw); padding: 1.25rem; background: #090D16; color: #fff; border: 1px solid #00F0FF; }
+.hud-dialog::backdrop { background: rgba(0,0,0,.7); }
+
+@media (max-width: 640px) {
+  .hud-header { grid-template-columns: minmax(0, 1fr) 2.75rem; gap: .5rem; }
+  .hud-logout { width: 2.75rem; height: 2.75rem; }
+  .hud-tab { font-size: .8rem; }
+  .hud-nav { gap: .25rem; padding: .4rem; }
+}
+
+.hud-header { grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem; gap: .75rem; }
+.hud-nav-wrap { width: 100%; max-width: 35rem; justify-self: center; }
+.hud-theme { align-self: start; }
+.hud-theme:disabled { opacity: .45; cursor: not-allowed; }
+.hud-logout { align-self: start; }
+#view { flex: 1; min-height: 0; overflow: hidden auto; padding-top: 1rem; }
+.view-box { height: 100%; display: flex; flex-direction: column; }
+.hud-profile { width: 100%; max-width: 58rem; margin: auto; gap: 3rem; align-items: center; }
+@media (min-width: 1024px) { .hud-profile { gap: 4rem; } }
+.hud-panel { flex: 1; min-height: 0; width: 100%; max-width: 47rem; margin: 0 auto; display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid rgba(0,240,255,.45); background: rgba(9,13,22,.5); }
+.hud-shop { flex: 1; min-height: 0; width: 100%; max-width: 47rem; margin: 0 auto; display: flex; flex-direction: column; gap: .75rem; }
+.hud-scroll { flex: 1; min-height: 0; overflow: hidden auto; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #00F0FF transparent; }
+.quest-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding: .4rem .75rem; background: #1e293b; border-bottom: 5px solid #CBD5E1; border-right: 4px solid #CBD5E1; }
+.quest-tabs button { padding: .25rem 0; font-size: 1.15rem; clip-path: polygon(0 0, 100% 0, 100% 70%, calc(100% - 10px) 100%, 10px 100%, 0 70%); }
+.quest-tabs [aria-pressed="true"] { background: #CBD5E1; color: #090D16; }
+.pill { background: #CBD5E1; color: #090D16; border-radius: 99px; padding: .25rem .75rem; }
+.quest-card { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .4rem .5rem; border: 1px solid rgba(0,240,255,.5); }
+.quest-card.done { background: rgba(0,255,0,.35); }
+.dot { width: 2.25rem; height: 2.25rem; border-radius: 50%; }
+.hud .dot:disabled { cursor: default; }
+.shop-card { display: flex; align-items: center; gap: .75rem; text-align: left; }
+.hud .shop-card:disabled { cursor: default; }
+.shop-icon { display: grid; place-items: center; flex: none; width: 6.5rem; height: 6.5rem; border: 1px solid #00F0FF; color: #00F0FF; }
+.shop-icon.locked { color: #FF0055; border-color: #FF0055; }
+.hud-dialog { color: #fff; background: rgba(9,13,22,.85); backdrop-filter: blur(12px); font-family: 'Orbitron', sans-serif; border-top: 3px solid #FF0055; }
+.hud-danger { border-color: #FF0055; color: #FF0055; }
+.glitch { animation: glitch .45s steps(2, end); }
+@keyframes glitch {
+  0% { opacity: 0; transform: translateX(-12px); filter: hue-rotate(90deg); clip-path: inset(20% 0 40% 0); }
+  35% { opacity: 1; transform: translateX(9px); clip-path: inset(55% 0 5% 0); }
+  65% { transform: translateX(-5px); filter: hue-rotate(-60deg); clip-path: inset(0 0 65% 0); }
+  100% { transform: none; filter: none; clip-path: inset(0); }
+}
+@media (prefers-reduced-motion: reduce) { .glitch { animation: none; } }
+@media (max-width: 640px) {
+  .hud-header { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; gap: .25rem; }
+  .hud-nav-wrap, .hud-theme { grid-column: auto; }
+  .hud-logout { grid-column: 3; }
+  .hud-theme svg { width: 2.75rem; }
+  .dot { width: 1.75rem; height: 1.75rem; }
+}

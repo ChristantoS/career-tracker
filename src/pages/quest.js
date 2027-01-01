@@ -1,9 +1,16 @@
 import { supabase } from '../lib/supabase.js';
+import { askConfirm } from '../lib/dialog.js';
+import coreIcon from '../assets/core.png';
+import expIcon from '../assets/exp.png';
 
 const AXES = ['HARD_1', 'HARD_2', 'SOFT', 'PROJECT', 'LOMBA', 'SEMINAR'];
 const STATUS = ['NOT_STARTED', 'ON_PROGRESS', 'COMPLETED'];
 const REWARD = { DAILY: [20, 5], MAIN: [80, 30], SPECIAL: [50, 20] };
-const FIELD = 'bg-[#090D16] border border-[#00F0FF]/40 px-2 py-1';
+const FIELD = 'bg-[#090D16] border border-[#00F0FF]/40 px-2 py-1 w-full';
+const COLORS = ['#FF0055', '#FFFF00', '#00FF00'];
+const NAMES = ['Belum dikerjakan', 'Sedang dikerjakan', 'Selesai'];
+const dateText = (value) => value ? new Date(`${value}T00:00`).toLocaleDateString('id-ID',
+  { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Tanpa tenggat';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 const localDate = (addDays = 0) => {
@@ -92,72 +99,65 @@ async function grantReward(userId, quest) {
 
 export async function renderQuest(container, { user, profile }) {
   const options = (list) => list.map((x) => `<option>${x}</option>`).join('');
+  let tab = 'DAILY';
+  let sort = 'title';
+  let quests = [];
+  let templates = [];
   container.innerHTML = `
-    <div class="mx-auto max-w-4xl space-y-4">
-      <p data-msg role="status" class="border border-[#00F0FF]/50 p-2 text-sm">Memuat quest...</p>
-      <form data-form class="flex flex-wrap gap-2 border border-[#00F0FF]/40 p-3">
-        <input name="title" required maxlength="80" placeholder="Judul quest" aria-label="Judul" class="${FIELD} grow">
+    <div class="hud-panel">
+      <div class="quest-tabs">${Object.keys(REWARD).map((t) =>
+        `<button type="button" data-type="${t}">${t[0] + t.slice(1).toLowerCase()}</button>`).join('')}</div>
+      <div class="flex flex-wrap items-center gap-4 text-sm">
+        <span>Filter by:</span>
+        <label><input type="radio" name="sort" value="title" checked> Name</label>
+        <label><input type="radio" name="sort" value="deadline"> Due Date</label>
+        <button type="button" data-create class="pill ml-auto">+ Create Quest</button>
+      </div>
+      <p data-msg role="status" class="text-sm">Memuat quest...</p>
+      <div data-list class="hud-scroll space-y-2"></div>
+    </div>
+    <dialog class="hud-dialog" aria-label="Create Quest">
+      <h2 class="text-[#00F0FF] mb-3">Create Quest</h2>
+      <form data-form class="space-y-2">
+        <input name="title" required maxlength="80" placeholder="Judul quest" aria-label="Judul" class="${FIELD}">
         <select name="type" aria-label="Kategori" class="${FIELD}">${options(Object.keys(REWARD))}</select>
         <select name="axis" aria-label="Stat" class="${FIELD}">${options(AXES)}</select>
-        <input name="deadline" type="date" min="${localDate()}" aria-label="Deadline" class="${FIELD}">
-        <label class="text-sm self-center"><input name="template" type="checkbox"> Ulangi harian (khusus DAILY)</label>
-        <button class="bg-[#00F0FF] text-[#090D16] font-bold px-3">Tambah</button>
+        <input name="deadline" type="date" min="${localDate()}" aria-label="Deadline (selain DAILY)" class="${FIELD}">
+        <label class="block text-xs"><input name="template" type="checkbox"> Ulangi harian (khusus DAILY)</label>
+        <p data-error role="alert" class="text-sm text-red-400"></p>
+        <div class="flex justify-end gap-3">
+          <button type="button" data-cancel class="hud-btn">Batal</button>
+          <button class="hud-btn hud-danger">Simpan</button>
+        </div>
       </form>
-      <div data-lists class="space-y-4"></div>
-    </div>`;
-  const msg = container.querySelector('[data-msg]');
-  const lists = container.querySelector('[data-lists]');
-  const form = container.querySelector('[data-form]');
-
+    </dialog>`;
+  const find = (selector) => container.querySelector(selector);
+  const list = find('[data-list]');
+  const modal = find('dialog');
+  const form = find('[data-form]');
   const say = (text, isError = false) => {
-    msg.textContent = text;
-    msg.hidden = !text;
-    msg.style.color = isError ? '#f87171' : '';
+    find('[data-msg]').textContent = text;
+    find('[data-msg]').style.color = isError ? '#f87171' : '';
+    find('[data-error]').textContent = isError ? text : '';
   };
 
   const run = async (action, success = '') => {
     container.inert = true; // cegah klik ganda
     try {
       await action();
-      await draw();
+      await load();
       say(success);
+      return true;
     } catch (error) {
-      await draw().catch(() => {});
+      await load().catch(() => {});
       say(`Gagal: ${error.message}`, true);
+      return false;
     } finally {
       container.inert = false;
     }
   };
 
-  const button = (label, onClick) => {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.textContent = label;
-    el.className = 'text-[#FF0055] border border-[#FF0055] px-2';
-    el.addEventListener('click', onClick);
-    return el;
-  };
-
-  const section = (heading, rows) => {
-    const el = document.createElement('section');
-    el.innerHTML = `<h2 class="font-bold text-[#00F0FF]">${heading}</h2>`;
-    el.append(...rows);
-    if (!rows.length) el.append('Belum ada data.');
-    lists.append(el);
-  };
-
-  const row = (text, ...controls) => {
-    const el = document.createElement('div');
-    el.className = 'flex flex-wrap items-center gap-2 border-b border-slate-700 py-2';
-    const label = document.createElement('span');
-    label.className = 'grow';
-    label.textContent = text;
-    el.append(label, ...controls);
-    return el;
-  };
-
   const complete = async (quest) => {
-    // Hanya berhasil jika quest belum COMPLETED, jadi tidak bisa diklaim dua kali.
     const locked = must(await supabase.from('quests').update({ status: 'COMPLETED' })
       .eq('id', quest.id).neq('status', 'COMPLETED').select());
     if (!locked.length) throw new Error('Quest sudah diklaim.');
@@ -167,58 +167,118 @@ export async function renderQuest(container, { user, profile }) {
       await supabase.from('quests').update({ status: quest.status }).eq('id', quest.id);
       throw error;
     }
-    // Jika gagal di sini, ensureMain mencoba lagi saat tab dibuka.
     if (quest.quest_type === 'MAIN' && quest.roadmap_node_id) await ensureMain(user.id, profile.selected_role);
   };
 
-  const questRow = (quest) => {
-    const select = document.createElement('select');
-    select.className = FIELD;
-    select.ariaLabel = `Status ${quest.title}`;
-    select.innerHTML = options(STATUS);
-    select.value = quest.status;
-    select.disabled = quest.status === 'COMPLETED';
-    select.addEventListener('change', () => run(
-      async () => select.value === 'COMPLETED' ? complete(quest)
-        : must(await supabase.from('quests').update({ status: select.value })
-          .eq('id', quest.id).neq('status', 'COMPLETED')),
-      select.value === 'COMPLETED' ? `+${quest.exp_reward} EXP, +${quest.core_reward} Core` : ''));
-    const remove = button('Hapus', () => window.confirm(`Hapus "${quest.title}"?`)
-      && run(async () => must(await supabase.from('quests').delete().eq('id', quest.id))));
-    const due = quest.deadline ? ` · s.d. ${quest.deadline}` : '';
-    return row(`${quest.title} [${quest.stat_axis}] · ${quest.exp_reward} EXP / ${quest.core_reward} Core${due}`, select, remove);
+  const remove = async (table, item) => {
+    if (!await askConfirm(`Hapus "${item.title}"?`)) return;
+    await run(async () => must(await supabase.from(table).delete().eq('id', item.id)));
   };
 
-  async function draw() {
-    const quests = must(await supabase.from('quests').select('*').eq('user_id', user.id)
-      .or(`quest_type.neq.DAILY,deadline.eq.${localDate()}`).order('deadline'));
-    const templates = must(await supabase.from('daily_templates').select('*').eq('user_id', user.id));
-    lists.replaceChildren();
-    for (const type of Object.keys(REWARD)) {
-      section(type, quests.filter((q) => q.quest_type === type).map(questRow));
+  const trash = (label, onClick) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.ariaLabel = label;
+    el.className = 'text-[#FF0055]';
+    el.innerHTML = '<svg width="28" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v3H3V4h5ZM5 8h14l-1 14H6Z"/></svg>';
+    el.addEventListener('click', onClick);
+    return el;
+  };
+
+  const card = (quest) => {
+    const done = quest.status === 'COMPLETED';
+    const el = document.createElement('article');
+    el.className = `quest-card ${done ? 'done' : ''}`;
+    el.innerHTML = `<div class="grow min-w-0 break-words">
+        <h3 class="text-xl"></h3>
+        <p class="flex flex-wrap items-center gap-1 text-xs">
+          <span>${dateText(quest.deadline)} |</span>
+          <img src="${coreIcon}" alt="Core" class="size-5">${Number(quest.core_reward)} &amp;
+          <img src="${expIcon}" alt="EXP" class="size-5">${Number(quest.exp_reward)}
+        </p>
+      </div>`;
+    el.querySelector('h3').textContent = quest.title;
+    STATUS.forEach((status, i) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.title = dot.ariaLabel = NAMES[i];
+      dot.ariaPressed = String(quest.status === status);
+      dot.style.background = quest.status === status ? COLORS[i] : '#CBD5E1';
+      dot.disabled = done;
+      dot.addEventListener('click', () => {
+        if (quest.status === status) return;
+        run(async () => status === 'COMPLETED' ? complete(quest)
+          : must(await supabase.from('quests').update({ status })
+            .eq('id', quest.id).neq('status', 'COMPLETED')),
+        status === 'COMPLETED' ? `+${quest.exp_reward} EXP, +${quest.core_reward} Core` : '');
+      });
+      el.append(dot);
+    });
+    el.append(trash(`Hapus ${quest.title}`, () => remove('quests', quest)));
+    return el;
+  };
+
+  function draw() {
+    container.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.type === tab));
+    const shown = quests.filter((q) => q.quest_type === tab)
+      .sort((a, b) => (a[sort] ?? '9999').localeCompare(b[sort] ?? '9999'));
+    list.replaceChildren(...shown.map(card));
+    if (!shown.length) list.append('Belum ada quest.');
+    if (tab !== 'DAILY' || !templates.length) return;
+    list.append('Template harian');
+    for (const template of templates) {
+      const row = document.createElement('div');
+      row.className = 'quest-card';
+      const name = document.createElement('span');
+      name.className = 'grow';
+      name.textContent = template.title;
+      row.append(name, trash(`Hapus template ${template.title}`, () => remove('daily_templates', template)));
+      list.append(row);
     }
-    section('Template harian', templates.map((t) => row(`${t.title} [${t.stat_axis}]`,
-      button('Hapus template', () => run(async () =>
-        must(await supabase.from('daily_templates').delete().eq('id', t.id)))))));
   }
 
-  form.addEventListener('submit', (event) => {
+  async function load() {
+    quests = must(await supabase.from('quests').select('*').eq('user_id', user.id)
+      .or(`quest_type.neq.DAILY,deadline.eq.${localDate()}`));
+    templates = must(await supabase.from('daily_templates').select('*').eq('user_id', user.id));
+    draw();
+  }
+
+  container.querySelectorAll('[data-type]').forEach((button) => button.addEventListener('click', () => {
+    tab = button.dataset.type;
+    list.scrollTop = 0;
+    draw();
+  }));
+  container.querySelectorAll('[name="sort"]').forEach((radio) => radio.addEventListener('change', () => {
+    sort = radio.value;
+    draw();
+  }));
+  find('[data-create]').addEventListener('click', () => {
+    form.reset();
+    form.elements.type.value = tab;
+    find('[data-error]').textContent = '';
+    modal.showModal();
+  });
+  find('[data-cancel]').addEventListener('click', () => modal.close());
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const { title, type, axis, deadline, template } = form.elements;
     const [exp_reward, core_reward] = REWARD[type.value];
     const base = { title: title.value.trim(), stat_axis: axis.value, exp_reward, core_reward };
     if (!base.title) return say('Judul tidak boleh kosong.', true);
-    run(async () => {
+    const saved = await run(async () => {
       if (type.value === 'DAILY' && template.checked) {
         must(await supabase.from('daily_templates').insert({ user_id: user.id, ...base }));
       }
-      const quest = type.value === 'DAILY' ? dailyRow(user.id, base) : {
+      must(await supabase.from('quests').insert(type.value === 'DAILY' ? dailyRow(user.id, base) : {
         user_id: user.id, quest_type: type.value, status: 'NOT_STARTED', is_custom: true,
         deadline: deadline.value || null, ...base,
-      };
-      must(await supabase.from('quests').insert(quest));
-      form.reset();
+      }));
+      tab = type.value;
     }, 'Quest ditambahkan.');
+    if (saved) modal.close();
   });
 
   await run(async () => {
